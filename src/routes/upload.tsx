@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useCallback } from "react";
 import { parseExcelFile, type ParsedMatchData } from "@/lib/file-parser";
 import { parsePdfTeamSheet, teamSheetToPlayers, type ParsedTeamSheet } from "@/lib/pdf-parser";
 import { UploadZone } from "@/components/upload/UploadZone";
 import { DataPreview } from "@/components/upload/DataPreview";
+import { useReportData } from "@/context/ReportDataContext";
 
 export const Route = createFileRoute("/upload")({
   head: () => ({
@@ -21,6 +22,8 @@ function UploadPage() {
   const [pdfCount, setPdfCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { setFromParsed } = useReportData();
+  const navigate = useNavigate();
 
   const handleFiles = useCallback(async (newFiles: File[]) => {
     setFiles(newFiles);
@@ -28,10 +31,7 @@ function UploadPage() {
     setLoading(true);
 
     try {
-      // Separate Excel and PDF files
-      const excelFiles = newFiles.filter((f) =>
-        /\.(xlsx|xls|csv)$/i.test(f.name)
-      );
+      const excelFiles = newFiles.filter((f) => /\.(xlsx|xls|csv)$/i.test(f.name));
       const pdfFiles = newFiles.filter((f) => /\.pdf$/i.test(f.name));
 
       if (excelFiles.length === 0) {
@@ -41,10 +41,8 @@ function UploadPage() {
         throw new Error("Please upload only one Excel file. You can include multiple PDF team sheets.");
       }
 
-      // Parse Excel first
       const data = await parseExcelFile(excelFiles[0]);
 
-      // Parse PDFs and merge player data into matches
       if (pdfFiles.length > 0) {
         const sheets: ParsedTeamSheet[] = [];
         for (const pdf of pdfFiles) {
@@ -56,19 +54,16 @@ function UploadPage() {
           }
         }
 
-        // Match PDFs to Excel matches by opponent name
         for (const sheet of sheets) {
           const isHome = sheet.homeTeam.toLowerCase().includes("poland");
           const opponent = isHome ? sheet.awayTeam : sheet.homeTeam;
 
-          // Find matching match in parsed data
           const match = data.matches.find((m) =>
             m.opponent.toLowerCase().includes(opponent.toLowerCase()) ||
             opponent.toLowerCase().includes(m.opponent.toLowerCase())
           );
 
           if (match) {
-            // Merge player data from PDF
             const players = teamSheetToPlayers(sheet, "Poland");
             match.players = players;
           }
@@ -88,6 +83,13 @@ function UploadPage() {
     }
   }, []);
 
+  const handleGenerate = useCallback(() => {
+    if (parsedData) {
+      setFromParsed(parsedData, "Poland");
+      navigate({ to: "/report" });
+    }
+  }, [parsedData, setFromParsed, navigate]);
+
   const handleReset = useCallback(() => {
     setFiles([]);
     setParsedData(null);
@@ -97,7 +99,6 @@ function UploadPage() {
 
   return (
     <div className="min-h-screen bg-report-bg">
-      {/* Nav */}
       <nav className="sticky top-0 z-50 bg-report-bg/95 backdrop-blur border-b border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -118,7 +119,6 @@ function UploadPage() {
           </p>
         </div>
 
-        {/* Template download hint */}
         <div className="bg-report-card rounded-lg p-4 mb-6 border border-white/5">
           <h3 className="text-report-gold text-sm font-bold mb-2">📋 How to Upload</h3>
           <p className="text-white/50 text-xs leading-relaxed mb-3">
@@ -127,11 +127,11 @@ function UploadPage() {
           <div className="grid md:grid-cols-2 gap-3 text-xs">
             <div className="bg-report-bg/60 rounded p-3">
               <span className="text-report-gold font-bold">📊 Excel File (.xlsx)</span>
-              <p className="text-white/40 mt-1">Wyscout TeamStats export with match statistics (goals, xG, possession, passes, etc.)</p>
+              <p className="text-white/40 mt-1">Wyscout TeamStats export with match statistics</p>
             </div>
             <div className="bg-report-bg/60 rounded p-3">
               <span className="text-report-gold font-bold">📄 PDF Team Sheets</span>
-              <p className="text-white/40 mt-1">Wyscout match team sheets with player lineups, positions, goals, and cards</p>
+              <p className="text-white/40 mt-1">Wyscout match team sheets with player lineups</p>
             </div>
           </div>
         </div>
@@ -144,7 +144,7 @@ function UploadPage() {
             fileNames={files.map((f) => f.name)}
           />
         ) : (
-          <DataPreview data={parsedData} pdfCount={pdfCount} onReset={handleReset} />
+          <DataPreview data={parsedData} pdfCount={pdfCount} onReset={handleReset} onGenerate={handleGenerate} />
         )}
       </div>
     </div>

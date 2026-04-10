@@ -1,13 +1,13 @@
-import { Link } from "@tanstack/react-router";
 import type { ParsedMatchData } from "@/lib/file-parser";
 
 interface DataPreviewProps {
   data: ParsedMatchData;
   pdfCount?: number;
   onReset: () => void;
+  onGenerate: () => void;
 }
 
-export function DataPreview({ data, pdfCount = 0, onReset }: DataPreviewProps) {
+export function DataPreview({ data, pdfCount = 0, onReset, onGenerate }: DataPreviewProps) {
   const matchesWithPlayers = data.matches.filter(
     (m) => m.players.GK.length > 0 || m.players.DEF.length > 0
   );
@@ -96,12 +96,12 @@ export function DataPreview({ data, pdfCount = 0, onReset }: DataPreviewProps) {
 
       {/* Generate button */}
       <div className="flex gap-4">
-        <Link
-          to="/report"
+        <button
+          onClick={onGenerate}
           className="bg-report-accent hover:bg-report-accent/80 text-white px-8 py-3 rounded-lg font-bold text-sm transition-colors"
         >
           Generate Report →
-        </Link>
+        </button>
         <button
           onClick={onReset}
           className="border border-white/10 text-white/60 hover:text-white px-6 py-3 rounded-lg text-sm transition-colors"
