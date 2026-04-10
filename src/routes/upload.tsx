@@ -20,6 +20,7 @@ function UploadPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [parsedData, setParsedData] = useState<ParsedMatchData | null>(null);
   const [pdfCount, setPdfCount] = useState(0);
+  const [teamName, setTeamName] = useState("Poland");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { setFromParsed } = useReportData();
@@ -43,13 +44,21 @@ function UploadPage() {
         throw new Error("Please upload only one Excel file. You can include multiple PDF team sheets.");
       }
 
+      // Detect team name from Excel filename (e.g., "Team Stats Poland.xlsx")
+      const excelName = excelFiles[0].name.replace(/\.(xlsx|xls|csv)$/i, "");
+      const teamMatch = excelName.match(/(?:team\s*stats?\s*)(.+)/i);
+      const detectedTeam = teamMatch ? teamMatch[1].trim() : "Poland";
+      setTeamName(detectedTeam);
+
       const data = await parseExcelFile(excelFiles[0]);
+      console.log("Parsed Excel matches:", data.matches.length, data.matches.map(m => m.opponent));
 
       if (pdfFiles.length > 0) {
         const sheets: ParsedTeamSheet[] = [];
         for (const pdf of pdfFiles) {
           try {
             const sheet = await parsePdfTeamSheet(pdf);
+            console.log("Parsed PDF:", pdf.name, "→", sheet.homeTeam, "vs", sheet.awayTeam, "formations:", sheet.homeFormation, sheet.awayFormation);
             sheets.push(sheet);
           } catch (err) {
             console.warn(`Failed to parse PDF ${pdf.name}:`, err);
@@ -58,7 +67,7 @@ function UploadPage() {
 
         const matchedIndices = new Set<number>();
         for (const sheet of sheets) {
-          const isHome = sheet.homeTeam.toLowerCase().includes("poland");
+          const isHome = sheet.homeTeam.toLowerCase().includes(detectedTeam.toLowerCase());
           const opponent = isHome ? sheet.awayTeam : sheet.homeTeam;
 
           const matchIndex = data.matches.findIndex((m) =>
@@ -67,9 +76,18 @@ function UploadPage() {
           );
 
           if (matchIndex !== -1) {
-            const players = teamSheetToPlayers(sheet, "Poland");
+            const { players, formation } = teamSheetToPlayers(sheet, detectedTeam);
             data.matches[matchIndex].players = players;
+            // Override formation from PDF (more accurate than Excel's Scheme column)
+            if (formation && formation !== "4-4-2") {
+              data.matches[matchIndex].formation = formation;
+            }
+            // Also update date from PDF if available
+            if (sheet.date) {
+              data.matches[matchIndex].date = sheet.date;
+            }
             matchedIndices.add(matchIndex);
+            console.log(`Matched PDF to Excel match: ${opponent} (index ${matchIndex}), formation: ${formation}`);
           }
         }
 
@@ -82,6 +100,7 @@ function UploadPage() {
         setPdfCount(0);
       }
 
+      console.log("Final matches:", data.matches.length, data.matches.map(m => `${m.opponent} (${m.formation})`));
       setParsedData(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to parse files");
@@ -93,10 +112,10 @@ function UploadPage() {
 
   const handleGenerate = useCallback(() => {
     if (parsedData) {
-      setFromParsed(parsedData, "Poland");
+      setFromParsed(parsedData, teamName);
       navigate({ to: "/report" });
     }
-  }, [parsedData, setFromParsed, navigate]);
+  }, [parsedData, teamName, setFromParsed, navigate]);
 
   const handleReset = useCallback(() => {
     setFiles([]);
