@@ -39,7 +39,13 @@ function IndexPage() {
             formations, performance radars, squad analytics, and player analysis cards.
           </p>
 
-          <div className="flex gap-4">
+          <div className="flex gap-4 flex-wrap">
+            <Link
+              to="/upload"
+              className="bg-report-gold text-black px-6 py-3 rounded-lg font-bold text-sm hover:bg-report-gold/80 transition-colors"
+            >
+              Upload Match Data ↑
+            </Link>
             <Link
               to="/report"
               className="bg-report-accent hover:bg-report-accent/80 text-white px-6 py-3 rounded-lg font-bold text-sm transition-colors"
