@@ -477,26 +477,55 @@ def draw_pitch_page(c, match):
         c.setFillColor(TEXT_WHITE)
         c.drawCentredString(player_x, player_y - radius - 4*mm, p["name"])
 
-        # Sub arrow
+        # Sub arrow — red triangle + gold minute + white replacement name
         if p.get("sub_out"):
-            c.setStrokeColor(ACCENT)
+            tri_x = player_x + radius + 2*mm
+            tri_y = player_y + 1*mm
+            tri_size = 2.5*mm
+            p_path = c.beginPath()
+            p_path.moveTo(tri_x - tri_size/2, tri_y + tri_size)
+            p_path.lineTo(tri_x + tri_size/2, tri_y + tri_size)
+            p_path.lineTo(tri_x, tri_y)
+            p_path.close()
             c.setFillColor(ACCENT)
-            c.setFont(FONT, 6)
-            c.drawString(player_x + radius + 2*mm, player_y + 2*mm,
-                        f"{p['sub_out']}' {p.get('sub_by', '')}")
+            c.setStrokeColor(ACCENT)
+            c.drawPath(p_path, fill=1, stroke=0)
+            c.setFont(FONT_BOLD, 6)
+            c.setFillColor(GOLD)
+            c.drawString(tri_x + tri_size, tri_y + tri_size - 1*mm,
+                        f"{p['sub_out']}'")
+            c.setFont(FONT, 5.5)
+            c.setFillColor(TEXT_WHITE)
+            c.drawString(tri_x + tri_size, tri_y + tri_size - 4*mm,
+                        f"→ {p.get('sub_by', '')}")
 
     # Legend
-    legend_x = px + pw - 30*mm
+    legend_x = px + pw - 35*mm
     legend_y = py + 12*mm
+    # Constant Starter
     c.setFillColor(GOLD)
     c.circle(legend_x, legend_y, 2*mm, fill=1, stroke=0)
     c.setFont(FONT, 7)
     c.setFillColor(TEXT_WHITE)
-    c.drawString(legend_x + 5*mm, legend_y - 1.5*mm, "Ever-present")
+    c.drawString(legend_x + 5*mm, legend_y - 1.5*mm, "Constant Starter")
+    # Rotated
     c.setFillColor(ACCENT)
     c.circle(legend_x, legend_y - 7*mm, 2*mm, fill=1, stroke=0)
     c.setFillColor(TEXT_WHITE)
     c.drawString(legend_x + 5*mm, legend_y - 8.5*mm, "Rotated")
+    # Substitution
+    sub_leg_y = legend_y - 14*mm
+    tri_leg_x = legend_x
+    tri_leg_size = 2.5*mm
+    sp = c.beginPath()
+    sp.moveTo(tri_leg_x - tri_leg_size/2, sub_leg_y + tri_leg_size)
+    sp.lineTo(tri_leg_x + tri_leg_size/2, sub_leg_y + tri_leg_size)
+    sp.lineTo(tri_leg_x, sub_leg_y)
+    sp.close()
+    c.setFillColor(ACCENT)
+    c.drawPath(sp, fill=1, stroke=0)
+    c.setFillColor(TEXT_WHITE)
+    c.drawString(legend_x + 5*mm, sub_leg_y - 0.5*mm, "Substitution")
 
     # Formation label
     c.setFont(FONT, 10)
