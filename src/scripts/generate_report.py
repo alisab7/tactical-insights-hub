@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Georgia National Team - Match Analysis Report Generator (v9 canonical)"""
+"""Georgia National Team - Match Analysis Report Generator (v10 canonical)"""
 
 import os, math
 from reportlab.lib.pagesizes import A4
@@ -7,12 +7,28 @@ from reportlab.lib.units import mm
 from reportlab.lib.colors import HexColor, white, black, Color
 from reportlab.pdfgen import canvas
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 from io import BytesIO
 from PIL import Image as PILImage
+
+# ===== REGISTER INTER FONTS =====
+FONT_DIR = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'fonts')
+if not os.path.exists(os.path.join(FONT_DIR, 'Inter-Regular.ttf')):
+    FONT_DIR = '/dev-server/public/fonts'
+
+pdfmetrics.registerFont(TTFont('Inter', os.path.join(FONT_DIR, 'Inter-Regular.ttf')))
+pdfmetrics.registerFont(TTFont('Inter-Bold', os.path.join(FONT_DIR, 'Inter-Bold.ttf')))
+pdfmetrics.registerFont(TTFont('Inter-Medium', os.path.join(FONT_DIR, 'Inter-Medium.ttf')))
+
+# Font aliases
+FONT = "Inter"
+FONT_BOLD = "Inter-Bold"
+FONT_MEDIUM = "Inter-Medium"
 
 W, H = A4
 BG = HexColor("#0D1117")
