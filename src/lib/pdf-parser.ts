@@ -36,8 +36,8 @@ export async function parsePdfTeamSheet(file: File): Promise<ParsedTeamSheet> {
   const content = await page.getTextContent();
 
   const items = content.items
-    .filter((item): item is { str: string; transform: number[] } => "str" in item)
-    .map((item) => item.str.trim())
+    .filter((item) => "str" in item && typeof (item as Record<string, unknown>).str === "string")
+    .map((item) => ((item as Record<string, unknown>).str as string).trim())
     .filter((s) => s.length > 0);
 
   const text = items.join(" ");
