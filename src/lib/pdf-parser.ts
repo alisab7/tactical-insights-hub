@@ -40,18 +40,25 @@ export async function parsePdfTeamSheet(file: File): Promise<ParsedTeamSheet> {
     .map((item) => ((item as Record<string, unknown>).str as string).trim())
     .filter((s) => s.length > 0);
 
+  console.log("PDF raw items:", items.slice(0, 80));
+
   const text = items.join(" ");
 
-  // Extract match header (e.g., "Sweden 3 - 2 Poland")
   const matchHeader = extractMatchHeader(items);
-  // Extract formations (e.g., "5-4-1" and "3-4-3")
   const formations = extractFormations(items);
-  // Extract competition and date from filename or text
   const competition = extractCompetition(text);
   const date = extractDate(file.name, text);
 
-  // Parse player sections from raw text items
   const sections = extractPlayerSections(items);
+
+  console.log("PDF parsed:", {
+    header: matchHeader,
+    formations,
+    homeStarting: sections.homeStarting.length,
+    awayStarting: sections.awayStarting.length,
+    homeBench: sections.homeBench.length,
+    awayBench: sections.awayBench.length,
+  });
 
   return {
     homeTeam: matchHeader.home,
@@ -69,14 +76,12 @@ export async function parsePdfTeamSheet(file: File): Promise<ParsedTeamSheet> {
 }
 
 function extractMatchHeader(items: string[]): { home: string; away: string; score: string } {
-  // Look for pattern like "Sweden 3 - 2 Poland" or "Poland 2 - 1 Albania"
   const joined = items.join(" ");
   const match = joined.match(/([A-Z][a-zA-ZÀ-ÿ\s]+?)\s+(\d+)\s*[-–]\s*(\d+)\s+([A-Z][a-zA-ZÀ-ÿ\s]+?)(?:\s+\d+-\d+|\s+[A-Z])/);
   if (match) {
     return { home: match[1].trim(), away: match[4].trim(), score: `${match[2]}-${match[3]}` };
   }
 
-  // Try from items sequence
   for (let i = 0; i < items.length - 4; i++) {
     const scoreMatch = items[i + 1]?.match(/^(\d+)$/) && items[i + 2] === "-" && items[i + 3]?.match(/^(\d+)$/);
     if (scoreMatch) {
@@ -106,12 +111,10 @@ function extractCompetition(text: string): string {
 }
 
 function extractDate(filename: string, text: string): string {
-  // Try from filename (e.g., "31-03-2026_Sweden_-_Poland_3_-_2-sheet.pdf")
   const dateMatch = filename.match(/(\d{2})-(\d{2})-(\d{4})/);
   if (dateMatch) {
     return `${dateMatch[1]}/${dateMatch[2]}/${dateMatch[3]}`;
   }
-  // Try from text (e.g., "31 Mar 2026")
   const textMatch = text.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})/);
   if (textMatch) {
     const months: Record<string, string> = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
@@ -121,46 +124,11 @@ function extractDate(filename: string, text: string): string {
 }
 
 function extractPlayerSections(items: string[]) {
-  // The PDF text comes as a sequence of items. We need to find section markers
-  // and parse player rows between them.
-  const text = items.join("\n");
-
   const homeStarting: ParsedPlayer[] = [];
   const awayStarting: ParsedPlayer[] = [];
   const homeBench: ParsedPlayer[] = [];
   const awayBench: ParsedPlayer[] = [];
 
-  // Find player patterns: number + position + name + optional events
-  // Pattern: "23 GKP K. Nordfeldt ('89)" or similar
-  const playerRegex = /(\d{1,2})\s+(GKP|DEF|MID|ATT)\s+([A-ZÀ-ÿ][\w\s.À-ÿ'-]+?)(?:\s+\('(\d{2})'\))?(?:\s+((?:[⚽🟨🟥⬆️]+\s*\d+'?(?:\+\d+')?(?:,\s*)?)+))?/g;
-
-  // Split text into sections based on markers
-  const sections = text.split(/(STARTING|BENCH)/i);
-
-  let currentTarget = homeStarting;
-  let teamCount = 0;
-
-  for (const section of sections) {
-    if (/STARTING/i.test(section)) {
-      teamCount++;
-      // First STARTING = home team (in the parsed text, the team order from the PDF)
-      // But we need to figure out which is which
-      continue;
-    }
-    if (/BENCH/i.test(section)) {
-      continue;
-    }
-
-    // Parse players from this section
-    const sectionPlayers: ParsedPlayer[] = [];
-    let match;
-    const regex = /(\d{1,2})\s+(GKP|DEF|MID|ATT)\s+([A-ZÀ-ÿ][\wÀ-ÿ.'\-\s]+?)(?=\s+\d{1,2}\s+(?:GKP|DEF|MID|ATT)\s|$)/g;
-
-    // Simpler approach: scan items for position markers
-    // Actually let's use line-by-line parsing
-  }
-
-  // Simpler parsing: scan all items sequentially
   let currentSection = "unknown";
   let sectionIndex = 0;
   const allSections: { name: string; players: ParsedPlayer[] }[] = [];
@@ -180,13 +148,11 @@ function extractPlayerSections(items: string[]) {
       continue;
     }
 
-    // Check if this item is a jersey number followed by position
     const num = parseInt(item);
     if (!isNaN(num) && num >= 1 && num <= 99 && i + 2 < items.length) {
       const pos = items[i + 1];
       if (["GKP", "DEF", "MID", "ATT"].includes(pos)) {
         const nameRaw = items[i + 2] || "";
-        // Clean name: remove birth year like ('99)
         const name = nameRaw.replace(/\s*\('\d{2}'\)\s*$/, "").trim();
 
         const player: ParsedPlayer = {
@@ -198,26 +164,32 @@ function extractPlayerSections(items: string[]) {
           redCards: [],
         };
 
-        // Check next items for events
         let j = i + 3;
         while (j < items.length) {
           const ev = items[j];
           if (!ev) break;
 
+          // Check for substitution arrows (various unicode representations)
+          const subOutMatch = ev.match(/[⬇️🔻↓▼]\s*(\d+)/);
+          const subInMatch = ev.match(/[⬆️🔺↑▲]\s*(\d+)/);
           const goalMatch = ev.match(/⚽\s*(\d+)/);
           const yellowMatch = ev.match(/🟨\s*(\d+)/);
           const redMatch = ev.match(/🟥\s*(\d+)/);
-          const subUpMatch = ev.match(/⬆️\s*(\d+)/);
 
           if (goalMatch) {
             player.goals.push(parseInt(goalMatch[1]));
           } else if (yellowMatch) {
             player.yellowCards.push(parseInt(yellowMatch[1]));
           } else if (redMatch) {
-            // Could be sub out for starting or red card
-            player.subOut = parseInt(redMatch[1]);
-          } else if (subUpMatch) {
-            player.subIn = parseInt(subUpMatch[1]);
+            player.redCards.push(parseInt(redMatch[1]));
+          } else if (subOutMatch) {
+            player.subOut = parseInt(subOutMatch[1]);
+          } else if (subInMatch) {
+            player.subIn = parseInt(subInMatch[1]);
+          } else if (/^\d+'?$/.test(ev)) {
+            // Bare minute number — check previous item for context
+            // Could be a sub minute. We'll handle this below.
+            break;
           } else {
             break;
           }
@@ -228,17 +200,13 @@ function extractPlayerSections(items: string[]) {
           allSections[allSections.length - 1].players.push(player);
         }
 
-        i = j - 1; // Skip processed items
+        i = j - 1;
       }
     }
   }
 
   // Map sections to output
-  // Typically: [homeStarting, awayStarting, homeBench, awayBench]
-  // But the PDF might have different ordering. The sections contain team names.
-  // From the parsed PDF: first STARTING section = first team listed (could be home or away)
-  for (let s = 0; s < allSections.length; s++) {
-    const sec = allSections[s];
+  for (const sec of allSections) {
     if (sec.name.startsWith("starting_") && homeStarting.length === 0) {
       homeStarting.push(...sec.players);
     } else if (sec.name.startsWith("starting_")) {
@@ -254,20 +222,30 @@ function extractPlayerSections(items: string[]) {
 }
 
 /**
- * Convert parsed PDF team sheet players into Match player groups,
- * matching the team name to determine which side is "ours".
+ * Convert parsed PDF team sheet players into Match player groups.
+ * Now also includes substitution information by linking bench subs to starters.
+ * Returns both players and the formation from the PDF.
  */
 export function teamSheetToPlayers(
   sheet: ParsedTeamSheet,
   ourTeam: string
-): Match["players"] {
+): { players: Match["players"]; formation: string } {
   const isHome = sheet.homeTeam.toLowerCase().includes(ourTeam.toLowerCase());
   const starters = isHome ? sheet.homePlayers : sheet.awayPlayers;
+  const bench = isHome ? sheet.homeBench : sheet.awayBench;
+  const formation = isHome ? sheet.homeFormation : sheet.awayFormation;
 
   const groups: Match["players"] = { GK: [], DEF: [], MID: [], FWD: [] };
 
-  // Default formation positions for pitch coordinates
-  starters.forEach((p, idx) => {
+  // Build a map of bench subs: subIn minute -> bench player
+  const benchSubMap = new Map<number, ParsedPlayer>();
+  for (const bp of bench) {
+    if (bp.subIn) {
+      benchSubMap.set(bp.subIn, bp);
+    }
+  }
+
+  starters.forEach((p) => {
     const posMap: Record<string, keyof typeof groups> = {
       GKP: "GK",
       DEF: "DEF",
@@ -276,7 +254,6 @@ export function teamSheetToPlayers(
     };
     const group = posMap[p.position] || "MID";
 
-    // Generate approximate pitch coordinates based on position group and index within group
     const groupPlayers = starters.filter((sp) => sp.position === p.position);
     const posIdx = groupPlayers.indexOf(p);
     const total = groupPlayers.length;
@@ -302,6 +279,23 @@ export function teamSheetToPlayers(
         break;
     }
 
+    // Find sub replacement: look for bench player whose subIn matches this starter's subOut
+    let subByName: string | undefined;
+    if (p.subOut) {
+      const replacement = benchSubMap.get(p.subOut);
+      if (replacement) {
+        subByName = replacement.name;
+      } else {
+        // Try to find any bench player with a subIn close to this subOut
+        for (const [min, bp] of benchSubMap) {
+          if (Math.abs(min - p.subOut) <= 1) {
+            subByName = bp.name;
+            break;
+          }
+        }
+      }
+    }
+
     const player: Player = {
       name: p.name,
       num: p.number,
@@ -309,12 +303,13 @@ export function teamSheetToPlayers(
       y,
       pos: p.position === "GKP" ? "GK" : p.position,
       subOut: p.subOut || undefined,
+      subBy: subByName,
     };
 
     groups[group].push(player);
   });
 
-  return groups;
+  return { players: groups, formation };
 }
 
 /**
