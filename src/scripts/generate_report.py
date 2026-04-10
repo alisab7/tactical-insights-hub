@@ -558,6 +558,9 @@ def draw_stats_table(c):
         c.setFont(FONT_BOLD, 9)
         c.setFillColor(TEXT_WHITE)
 
+    # KPIs where LOWER is better for GEO
+    LOWER_IS_BETTER = {"Fouls", "Yellow Cards"}
+
     # Data rows
     y -= 16*mm
     for row_idx, (kpi, values) in enumerate(STATS_TABLE):
@@ -575,8 +578,19 @@ def draw_stats_table(c):
         for i in range(3):
             geo_val = values[i * 2]
             opp_val = values[i * 2 + 1]
+
+            # Parse numeric values for comparison
+            geo_num = float(geo_val.replace('%', ''))
+            opp_num = float(opp_val.replace('%', ''))
+
+            # Determine color: green if GEO is better, red if worse
+            if kpi in LOWER_IS_BETTER:
+                geo_color = GREEN if geo_num < opp_num else (ACCENT if geo_num > opp_num else TEXT_WHITE)
+            else:
+                geo_color = GREEN if geo_num > opp_num else (ACCENT if geo_num < opp_num else TEXT_WHITE)
+
             c.setFont(FONT, 9)
-            c.setFillColor(TEXT_WHITE)
+            c.setFillColor(geo_color)
             c.drawCentredString(col_x[1 + i] + 7*mm, y, geo_val)
             c.setFillColor(TEXT_GRAY)
             c.drawCentredString(col_x[1 + i] + 23*mm, y, opp_val)
