@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Georgia National Team - Match Analysis Report Generator (v10 canonical)"""
+"""Georgia National Team - Match Analysis Report Generator (v11 canonical)"""
 
 import os, math
 from reportlab.lib.pagesizes import A4
@@ -922,4 +922,4 @@ def generate_report(output_path):
 
 
 if __name__ == "__main__":
-    generate_report("/mnt/documents/Georgia_Match_Report_v10.pdf")
+    generate_report("/mnt/documents/Georgia_Match_Report_v11.pdf")
