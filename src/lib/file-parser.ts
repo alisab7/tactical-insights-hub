@@ -48,7 +48,7 @@ export async function parseExcelFile(file: File): Promise<ParsedMatchData> {
 // ===== Wyscout TeamStats Parser =====
 
 function parseWyscoutTeamStats(sheet: XLSX.WorkSheet): ParsedMatchData {
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { header: 1 }) as unknown[][];
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as unknown[][];
 
   if (rows.length < 4) {
     throw new Error("TeamStats sheet has too few rows.");
