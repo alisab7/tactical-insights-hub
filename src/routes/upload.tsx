@@ -31,8 +31,10 @@ function UploadPage() {
     setLoading(true);
 
     try {
+      console.log("Files received:", newFiles.map(f => f.name));
       const excelFiles = newFiles.filter((f) => /\.(xlsx|xls|csv)$/i.test(f.name));
       const pdfFiles = newFiles.filter((f) => /\.pdf$/i.test(f.name));
+      console.log("Excel files:", excelFiles.length, "PDF files:", pdfFiles.length);
 
       if (excelFiles.length === 0) {
         throw new Error("Please include at least one Excel file (.xlsx) with match statistics.");
