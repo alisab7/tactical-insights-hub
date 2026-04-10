@@ -1,7 +1,9 @@
-import { SQUAD_USAGE, MATCHES } from "@/data/match-data";
+import { useReportData } from "@/context/ReportDataContext";
 
 export function SquadUsage() {
-  const opponents = MATCHES.map((m) => m.opponent);
+  const { reportData } = useReportData();
+  const { matches, squadUsage } = reportData;
+  const opponents = matches.map((m) => m.opponent);
 
   return (
     <div className="bg-report-card rounded-xl overflow-hidden">
@@ -29,13 +31,13 @@ export function SquadUsage() {
             </tr>
           </thead>
           <tbody>
-            {SQUAD_USAGE.map((p) => {
+            {squadUsage.map((p) => {
               const total = p.minutes.reduce((a, b) => a + b, 0);
               return (
                 <tr key={p.name} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                   <td className="py-2.5 px-3 text-white font-medium">{p.name}</td>
                   <td className="text-center py-2.5 px-2 text-white/60">{p.position}</td>
-                  <td className="text-center py-2.5 px-2 text-white/60">{p.age}</td>
+                  <td className="text-center py-2.5 px-2 text-white/60">{p.age || "—"}</td>
                   {p.minutes.map((mins, i) => (
                     <td key={i} className="text-center py-2.5 px-2">
                       <span className={`inline-block w-10 py-0.5 rounded text-xs font-bold ${
