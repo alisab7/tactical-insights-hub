@@ -1,33 +1,39 @@
 
 
-# Fix Player Cards & Pending Issues — v9
+# V10 Fixes — Pitch Restore, Stats Color-Coding, Font Upgrade
 
-## What's being fixed (ONLY these, nothing else changes)
-
-### 1. Player Card — Top Summary Area (Pages 9-10)
-- The average rating circle/badge at the top of each player card overlaps with the header or nearby elements
-- **Fix**: Reposition the top summary section (name, position, avg rating) so the rating circle sits cleanly within its allocated space, with proper padding from the card header
-
-### 2. Player Card — Rating Column (Pages 9-10)
-- Rating badges in the per-match table are too large and crowd adjacent columns
-- **Fix**: Shrink the rating badge width and height (smaller rounded rect) while keeping the color-coding. Center the smaller badge within the Rating column cell
-
-### 3. BFA Logo Green Background (from previous plan)
-- Process the uploaded logo (`IMG_6062-2.png`) to remove the green background
-- Save as transparent PNG permanently at `public/images/bfa_logo.png`
-
-### 4. Pitch Player Positioning (from previous plan)  
-- CBs positioned higher than fullbacks — tactically incorrect
-- **Fix**: Correct Y-coordinates so CBs are centered and fullbacks are wider at the same depth. Stagger midfielders to eliminate overlap
-
-### 5. Save Script in Project Repository
-- Save the canonical generation script as `src/scripts/generate_report.py`
-- All future changes will be surgical edits to this single file — no more rewrites
+## What is wrong
+1. **Pitch formations** changed from v7 — player positioning regressed
+2. **Stats table (Page 7)** lacks the color-coded GEO vs OPP comparison (green = better, red = worse)
+3. **Fonts** need to switch from Helvetica to **Inter** (or fallback to Roboto) for professional analytics look
 
 ## What will NOT change
-- Cover page, tactical summary, radar chart, stats table (page 7), squad usage (page 8), takeaways page — all locked to current v7/v3 layout
+- Squad usage page (good)
+- Player detail cards (good)
+- Cover page, radar chart, takeaways — all locked
+
+## Surgical fixes to `src/scripts/generate_report.py`
+
+### Fix 1: Pitch formations — restore v7 alignment
+- The uploaded reference image shows correct positioning: GK left, CBs and FBs at same depth (x=0.25), FBs wider than CBs, midfielders staggered, forwards rightmost
+- Current v9 data already has these coordinates but the rendering may differ from v7 — will verify and lock the exact v7 pitch drawing logic (field dimensions, player circle sizes, label positions)
+- Ensure the 3-5-2 formation has 3 CBs at same depth with proper vertical spread, wingbacks further forward
+
+### Fix 2: Stats table — add color coding
+- Compare GEO vs OPP values per row per match
+- Color GEO value **green** when GEO is better (higher possession, shots, pass accuracy, etc.)
+- Color GEO value **red** when OPP is better
+- For "Fouls" and "Yellow Cards," invert logic (lower is better)
+- Keep alternating row backgrounds, just change the text colors
+
+### Fix 3: Font upgrade to Inter
+- Download Inter font (Google Fonts, TTF files)
+- Register Inter-Regular, Inter-Bold, Inter-Medium with ReportLab's `pdfmetrics`
+- Replace all `"Helvetica"` / `"Helvetica-Bold"` references with `"Inter"` / `"Inter-Bold"`
+- This gives tabular lining numbers for perfect column alignment in tables
 
 ## Output
-- `Georgia_Match_Report_v9.pdf` with only the above fixes
-- Visual QA on pages 3-5 (pitch) and 9-10 (cards) before delivering
+- Save updated script to `src/scripts/generate_report.py`
+- Generate `Georgia_Match_Report_v10.pdf`
+- Visual QA on pages 3-5 (pitch), page 7 (color coding), and spot-check font rendering
 
