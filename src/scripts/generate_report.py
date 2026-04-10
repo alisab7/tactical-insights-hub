@@ -479,9 +479,9 @@ def draw_pitch_page(c, match):
 
         # Sub arrow — red triangle + gold minute + white replacement name
         if p.get("sub_out"):
-            tri_x = player_x + radius + 2*mm
-            tri_y = player_y + 1*mm
-            tri_size = 2.5*mm
+            tri_x = player_x + radius + 4*mm
+            tri_y = player_y + 2*mm
+            tri_size = 3.5*mm
             p_path = c.beginPath()
             p_path.moveTo(tri_x - tri_size/2, tri_y + tri_size)
             p_path.lineTo(tri_x + tri_size/2, tri_y + tri_size)
@@ -490,13 +490,13 @@ def draw_pitch_page(c, match):
             c.setFillColor(ACCENT)
             c.setStrokeColor(ACCENT)
             c.drawPath(p_path, fill=1, stroke=0)
-            c.setFont(FONT_BOLD, 6)
+            c.setFont(FONT_BOLD, 7)
             c.setFillColor(GOLD)
-            c.drawString(tri_x + tri_size, tri_y + tri_size - 1*mm,
+            c.drawString(tri_x + tri_size + 1*mm, tri_y + tri_size - 1*mm,
                         f"{p['sub_out']}'")
-            c.setFont(FONT, 5.5)
+            c.setFont(FONT, 6)
             c.setFillColor(TEXT_WHITE)
-            c.drawString(tri_x + tri_size, tri_y + tri_size - 4*mm,
+            c.drawString(tri_x + tri_size + 1*mm, tri_y + tri_size - 4.5*mm,
                         f"→ {p.get('sub_by', '')}")
 
     # Legend
