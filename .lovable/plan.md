@@ -1,39 +1,46 @@
 
-# Generate Sample Georgia Match Report PDF
+# Fix Georgia Match Report — Restore V3 Benchmark
 
-Using your real Wyscout data from the 3 uploaded matches, I'll generate a professional multi-page PDF report right now so you can see and download the actual output.
+## Issues Identified (V6 vs V3 comparison)
 
-## What the PDF will contain
+### 1. Pitch Diagram Orientation is Wrong
+- **V3**: Horizontal pitch (GK left, attack right) — correct football layout
+- **V6**: Vertical pitch (GK bottom, attack top) — wrong orientation
+- The coordinate mapping formula in V6 (`x = py_pct * 0.85 + 5`, `y = (100 - px_pct) * 0.68`) produces vertical layout
+- **Fix**: Restore V3's horizontal mapping where px controls horizontal spread and py controls vertical
 
-### Page 1 — Cover Page
-- "Georgia National Team — Match Analysis Report"
-- Matches covered: vs Bulgaria (2-1 L), vs Israel (2-2 D), vs Lithuania (0-2 W)
-- Date range, coach (W. Sagnol), clean professional layout with Georgian red/white accent colors
+### 2. Player Overlap (especially 3-5-2)
+- V3 has well-spaced players with staggered positions
+- V6 has overlapping markers especially in midfield clusters
+- **Fix**: Use V3's staggered positioning coordinates
 
-### Page 2 — AI Tactical Summary
-- LLM-generated executive overview analyzing Georgia's performance across all 3 matches
-- Key tactical observations, trends, and areas for improvement
-- Written in professional coaching language
+### 3. Match Dates are Wrong (show 2024, should be 2025/2026)
+- Bulgaria: should be `18/11/2025` (not 15/11/2024)
+- Israel: should be `26/03/2026` (not 18/11/2024)
+- Lithuania: should be `29/03/2026` (not 21/11/2024)
+- **Fix**: Update all hardcoded dates to match actual Wyscout file dates
 
-### Pages 3-5 — Formation Pages (one per match)
-- Football pitch diagram drawn programmatically (green field, white lines)
-- **Starting XI positioned by formation** (4-3-3, 4-4-2, 3-5-2) with jersey numbers and names
-- **Arrows showing substitution position changes** with minute labels (e.g., "▼ 76' → ▲ Kvilitaia")
-- Match header: opponent, score, date, competition
+### 4. Stats Page (Page 7) — Misaligned
+- V6 has excessive row spacing (19mm per row) causing the trend box to overlap with footer
+- GEO|OPP sub-header is cut off
+- **Fix**: Use V3's compact row spacing (~12mm) so all 10 stats + trend box fit on one page
 
-### Page 6 — Team Stats Comparison
-- Side-by-side table comparing key events across all 3 matches
-- Goals, substitutions, cards, formation changes
-- Color-coded for quick scanning
+### 5. Squad Usage (Page 8) — Missing Status Badge Column
+- V3 has proper "REGULAR/ROTATION/BENCH" badges with correct sizing
+- V6 has status badges but badge height is 9mm (way too tall), causing visual issues
+- **Fix**: Restore V3's badge sizing (height ~5-6mm) and proper column layout
 
-### Page 7 — Key Takeaways
-- AI-generated bullet-point summary of trends
-- Player usage patterns, formation flexibility, tactical evolution
+### 6. Player Cards (Page 9) — Missing Columns
+- V3 shows all columns: Match, Mins, G, A, Shots, xG, Pass%, Duels, Rating
+- V6 is missing Duels and Rating columns (they're cut off the page)
+- **Fix**: Restore V3's column x-positions to fit all data within A4 width
 
-## Technical approach
-- Python script using **ReportLab** for layout and **matplotlib** for pitch diagrams
-- All data hardcoded from the parsed Wyscout files (no upload UI needed for this prototype)
-- AI summary generated via Lovable AI Gateway
-- Output: downloadable PDF in `/mnt/documents/`
+### 7. White Background on Radar Chart
+- V6 radar chart has a white background, inconsistent with dark theme
+- **Fix**: Set radar chart figure + axes to dark theme colors (#0D1117)
 
-This gives you a tangible prototype to review before we build the full upload-based web app.
+## Implementation
+- Regenerate the PDF script as `generate_report_v7.py`, using V3 as the exact base
+- Apply only the approved additions: V2 cover page, BFA logo on every page, correct dates
+- Output as `Georgia_Match_Report_v7.pdf`
+- Visual QA every page before delivering
