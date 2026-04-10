@@ -54,23 +54,29 @@ function UploadPage() {
           }
         }
 
+        const matchedIndices = new Set<number>();
         for (const sheet of sheets) {
           const isHome = sheet.homeTeam.toLowerCase().includes("poland");
           const opponent = isHome ? sheet.awayTeam : sheet.homeTeam;
 
-          const match = data.matches.find((m) =>
+          const matchIndex = data.matches.findIndex((m) =>
             m.opponent.toLowerCase().includes(opponent.toLowerCase()) ||
             opponent.toLowerCase().includes(m.opponent.toLowerCase())
           );
 
-          if (match) {
+          if (matchIndex !== -1) {
             const players = teamSheetToPlayers(sheet, "Poland");
-            match.players = players;
+            data.matches[matchIndex].players = players;
+            matchedIndices.add(matchIndex);
           }
         }
 
+        // Keep only matches that have a corresponding PDF team sheet
+        data.matches = data.matches.filter((_, i) => matchedIndices.has(i));
         setPdfCount(sheets.length);
       } else {
+        // No PDFs — take the last 3 matches only
+        data.matches = data.matches.slice(-3);
         setPdfCount(0);
       }
 
