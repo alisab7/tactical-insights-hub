@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Georgia National Team - Match Analysis Report Generator (v9 canonical)"""
+"""Georgia National Team - Match Analysis Report Generator (v10 canonical)"""
 
 import os, math
 from reportlab.lib.pagesizes import A4
@@ -7,12 +7,28 @@ from reportlab.lib.units import mm
 from reportlab.lib.colors import HexColor, white, black, Color
 from reportlab.pdfgen import canvas
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 from io import BytesIO
 from PIL import Image as PILImage
+
+# ===== REGISTER INTER FONTS =====
+FONT_DIR = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'fonts')
+if not os.path.exists(os.path.join(FONT_DIR, 'Inter-Regular.ttf')):
+    FONT_DIR = '/dev-server/public/fonts'
+
+pdfmetrics.registerFont(TTFont('Inter', os.path.join(FONT_DIR, 'Inter-Regular.ttf')))
+pdfmetrics.registerFont(TTFont('Inter-Bold', os.path.join(FONT_DIR, 'Inter-Bold.ttf')))
+pdfmetrics.registerFont(TTFont('Inter-Medium', os.path.join(FONT_DIR, 'Inter-Medium.ttf')))
+
+# Font aliases
+FONT = "Inter"
+FONT_BOLD = "Inter-Bold"
+FONT_MEDIUM = "Inter-Medium"
 
 W, H = A4
 BG = HexColor("#0D1117")
@@ -248,7 +264,7 @@ class ReportCanvas(canvas.Canvas):
                           preserveAspectRatio=True, mask='auto')
         except:
             pass
-        self.setFont("Helvetica", 7)
+        self.setFont(FONT, 7)
         self.setFillColor(TEXT_GRAY)
         self.drawString(26*mm, 10*mm, "Georgia National Team -- Match Analysis Report")
         self.drawRightString(W - 15*mm, 10*mm, f"Page {self._page_number}")
@@ -260,10 +276,10 @@ def draw_header(c, title, subtitle=""):
     c.setFillColor(HEADER_BG)
     c.rect(0, H - 28*mm, W, 28*mm, fill=1, stroke=0)
     c.setFillColor(TEXT_WHITE)
-    c.setFont("Helvetica-Bold", 16)
+    c.setFont(FONT_BOLD, 16)
     c.drawString(15*mm, H - 18*mm, title.upper())
     if subtitle:
-        c.setFont("Helvetica", 9)
+        c.setFont(FONT, 9)
         c.setFillColor(HexColor("#FFCDD2"))
         c.drawString(15*mm, H - 24*mm, subtitle)
     # Logo in header
@@ -292,35 +308,35 @@ def draw_cover(c):
 
     # Title
     c.setFillColor(TEXT_WHITE)
-    c.setFont("Helvetica-Bold", 28)
+    c.setFont(FONT_BOLD, 28)
     c.drawCentredString(W/2, H - 100*mm, "GEORGIA")
-    c.setFont("Helvetica-Bold", 18)
+    c.setFont(FONT_BOLD, 18)
     c.drawCentredString(W/2, H - 112*mm, "MATCH ANALYSIS REPORT")
 
     # Subtitle
-    c.setFont("Helvetica", 11)
+    c.setFont(FONT, 11)
     c.setFillColor(TEXT_GRAY)
     c.drawCentredString(W/2, H - 128*mm, "UEFA Nations League C & Friendly")
     c.drawCentredString(W/2, H - 138*mm, "November 2025 - March 2026")
 
     # Match list
     y = H - 165*mm
-    c.setFont("Helvetica-Bold", 10)
+    c.setFont(FONT_BOLD, 10)
     c.setFillColor(TEXT_WHITE)
     for m in MATCHES:
         result_color = HexColor("#4CAF50") if m["result"] == "Win" else (HexColor("#FFC107") if m["result"] == "Draw" else HexColor("#F44336"))
         c.setFillColor(TEXT_WHITE)
         c.drawCentredString(W/2 - 20*mm, y, f"vs {m['opponent']}")
-        c.setFont("Helvetica", 9)
+        c.setFont(FONT, 9)
         c.setFillColor(TEXT_GRAY)
         c.drawCentredString(W/2 - 20*mm, y - 5*mm, f"{m['date']} | {m['formation']}")
         c.setFillColor(result_color)
-        c.setFont("Helvetica-Bold", 12)
+        c.setFont(FONT_BOLD, 12)
         c.drawString(W/2 + 30*mm, y - 2*mm, f"{m['score']} ({m['result']})")
         y -= 18*mm
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont(FONT_BOLD, 10)
 
-    c.setFont("Helvetica", 8)
+    c.setFont(FONT, 8)
     c.setFillColor(TEXT_GRAY)
     c.drawCentredString(W/2, 20*mm, "Prepared for coaching staff | Confidential")
     c.showPage()
@@ -333,20 +349,20 @@ def draw_tactical_summary(c):
     draw_header(c, "AI Tactical Summary", "Automated analysis across 3 matches")
 
     y = H - 50*mm
-    c.setFont("Helvetica", 10)
+    c.setFont(FONT, 10)
     for i, line in enumerate(TACTICAL_SUMMARY):
         c.setFillColor(ACCENT)
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont(FONT_BOLD, 10)
         c.drawString(20*mm, y, f"{i+1}.")
         c.setFillColor(TEXT_WHITE)
-        c.setFont("Helvetica", 10)
+        c.setFont(FONT, 10)
         # Word wrap
         words = line.split()
         current_line = ""
         line_y = y
         for word in words:
             test = current_line + " " + word if current_line else word
-            if c.stringWidth(test, "Helvetica", 10) < W - 50*mm:
+            if c.stringWidth(test, FONT, 10) < W - 50*mm:
                 current_line = test
             else:
                 c.drawString(28*mm, line_y, current_line)
@@ -367,7 +383,7 @@ def draw_pitch_page(c, match):
 
     # Result subtitle
     result_text = f"vs {match['opponent']} {match['score']} ({match['result']})"
-    c.setFont("Helvetica-Bold", 14)
+    c.setFont(FONT_BOLD, 14)
     c.setFillColor(ACCENT)
     c.drawCentredString(W/2, H - 38*mm, result_text)
 
@@ -412,12 +428,12 @@ def draw_pitch_page(c, match):
 
         # Number
         c.setFillColor(TEXT_WHITE)
-        c.setFont("Helvetica-Bold", 11)
+        c.setFont(FONT_BOLD, 11)
         num_str = str(p["num"]) if p.get("num") else "?"
         c.drawCentredString(player_x, player_y - 2*mm, num_str)
 
         # Name below
-        c.setFont("Helvetica", 7)
+        c.setFont(FONT, 7)
         c.setFillColor(TEXT_WHITE)
         c.drawCentredString(player_x, player_y - radius - 4*mm, p["name"])
 
@@ -425,7 +441,7 @@ def draw_pitch_page(c, match):
         if p.get("sub_out"):
             c.setStrokeColor(ACCENT)
             c.setFillColor(ACCENT)
-            c.setFont("Helvetica", 6)
+            c.setFont(FONT, 6)
             c.drawString(player_x + radius + 2*mm, player_y + 2*mm,
                         f"{p['sub_out']}' {p.get('sub_by', '')}")
 
@@ -434,7 +450,7 @@ def draw_pitch_page(c, match):
     legend_y = py + 12*mm
     c.setFillColor(GOLD)
     c.circle(legend_x, legend_y, 2*mm, fill=1, stroke=0)
-    c.setFont("Helvetica", 7)
+    c.setFont(FONT, 7)
     c.setFillColor(TEXT_WHITE)
     c.drawString(legend_x + 5*mm, legend_y - 1.5*mm, "Ever-present")
     c.setFillColor(ACCENT)
@@ -443,7 +459,7 @@ def draw_pitch_page(c, match):
     c.drawString(legend_x + 5*mm, legend_y - 8.5*mm, "Rotated")
 
     # Formation label
-    c.setFont("Helvetica", 10)
+    c.setFont(FONT, 10)
     c.setFillColor(TEXT_WHITE)
     c.drawCentredString(W/2, py - 8*mm, f"{match['formation']} | {match['date']}")
 
@@ -457,10 +473,10 @@ def draw_pitch_page(c, match):
     for label, value, color in event_items:
         c.setFillColor(CARD_BG)
         c.roundRect(15*mm, events_y - 4*mm, W - 30*mm, 10*mm, 2*mm, fill=1, stroke=0)
-        c.setFont("Helvetica-Bold", 8)
+        c.setFont(FONT_BOLD, 8)
         c.setFillColor(color)
         c.drawString(20*mm, events_y, label)
-        c.setFont("Helvetica", 8)
+        c.setFont(FONT, 8)
         c.setFillColor(TEXT_WHITE)
         c.drawString(55*mm, events_y, value)
         events_y -= 14*mm
@@ -529,18 +545,21 @@ def draw_stats_table(c):
     y = H - 45*mm
     c.setFillColor(CARD_BG)
     c.roundRect(12*mm, y - 4*mm, W - 24*mm, 12*mm, 2*mm, fill=1, stroke=0)
-    c.setFont("Helvetica-Bold", 9)
+    c.setFont(FONT_BOLD, 9)
     c.setFillColor(TEXT_WHITE)
     c.drawString(col_x[0], y, "KPI")
     for i, label in enumerate(match_labels):
         c.drawCentredString(col_x[1 + i] + 15*mm, y + 3*mm, label)
         # Sub-headers GEO | OPP
-        c.setFont("Helvetica", 7)
+        c.setFont(FONT, 7)
         c.setFillColor(TEXT_GRAY)
         c.drawCentredString(col_x[1 + i] + 7*mm, y - 3*mm, "GEO")
         c.drawCentredString(col_x[1 + i] + 23*mm, y - 3*mm, "OPP")
-        c.setFont("Helvetica-Bold", 9)
+        c.setFont(FONT_BOLD, 9)
         c.setFillColor(TEXT_WHITE)
+
+    # KPIs where LOWER is better for GEO
+    LOWER_IS_BETTER = {"Fouls", "Yellow Cards"}
 
     # Data rows
     y -= 16*mm
@@ -552,15 +571,26 @@ def draw_stats_table(c):
             c.setFillColor(HexColor("#161B22"))
         c.roundRect(12*mm, y - 4*mm, W - 24*mm, 12*mm, 1*mm, fill=1, stroke=0)
 
-        c.setFont("Helvetica", 9)
+        c.setFont(FONT, 9)
         c.setFillColor(TEXT_WHITE)
         c.drawString(col_x[0], y, kpi)
 
         for i in range(3):
             geo_val = values[i * 2]
             opp_val = values[i * 2 + 1]
-            c.setFont("Helvetica", 9)
-            c.setFillColor(TEXT_WHITE)
+
+            # Parse numeric values for comparison
+            geo_num = float(geo_val.replace('%', ''))
+            opp_num = float(opp_val.replace('%', ''))
+
+            # Determine color: green if GEO is better, red if worse
+            if kpi in LOWER_IS_BETTER:
+                geo_color = GREEN if geo_num < opp_num else (ACCENT if geo_num > opp_num else TEXT_WHITE)
+            else:
+                geo_color = GREEN if geo_num > opp_num else (ACCENT if geo_num < opp_num else TEXT_WHITE)
+
+            c.setFont(FONT, 9)
+            c.setFillColor(geo_color)
             c.drawCentredString(col_x[1 + i] + 7*mm, y, geo_val)
             c.setFillColor(TEXT_GRAY)
             c.drawCentredString(col_x[1 + i] + 23*mm, y, opp_val)
@@ -571,10 +601,10 @@ def draw_stats_table(c):
     y -= 8*mm
     c.setFillColor(CARD_BG)
     c.roundRect(12*mm, y - 10*mm, W - 24*mm, 16*mm, 3*mm, fill=1, stroke=0)
-    c.setFont("Helvetica-Bold", 9)
+    c.setFont(FONT_BOLD, 9)
     c.setFillColor(GREEN)
     c.drawString(18*mm, y, "TREND: Possession and pass accuracy improving match-over-match")
-    c.setFont("Helvetica", 8)
+    c.setFont(FONT, 8)
     c.setFillColor(TEXT_GRAY)
     c.drawString(18*mm, y - 6*mm, "Defensive solidity peaked in Match 3 with a clean sheet")
 
@@ -593,13 +623,13 @@ def draw_squad_usage(c):
     c.roundRect(10*mm, y - 3*mm, W - 20*mm, 10*mm, 2*mm, fill=1, stroke=0)
     headers = ["Player", "Pos", "Age", "M1", "M2", "M3", "Total", "Status"]
     hx = [14*mm, 55*mm, 68*mm, 82*mm, 98*mm, 114*mm, 130*mm, 155*mm]
-    c.setFont("Helvetica-Bold", 8)
+    c.setFont(FONT_BOLD, 8)
     c.setFillColor(ACCENT)
     for i, h in enumerate(headers):
         c.drawString(hx[i], y, h)
 
     y -= 14*mm
-    c.setFont("Helvetica", 8)
+    c.setFont(FONT, 8)
     for player in SQUAD_USAGE:
         name, pos, age, mins, status = player
         total = sum(mins)
@@ -611,7 +641,7 @@ def draw_squad_usage(c):
         c.roundRect(10*mm, y - 3*mm, W - 20*mm, 10*mm, 1*mm, fill=1, stroke=0)
 
         c.setFillColor(TEXT_WHITE)
-        c.setFont("Helvetica", 8)
+        c.setFont(FONT, 8)
         c.drawString(hx[0], y, name)
         c.setFillColor(TEXT_GRAY)
         c.drawString(hx[1], y, pos)
@@ -628,7 +658,7 @@ def draw_squad_usage(c):
         c.setFillColor(bc)
         c.roundRect(hx[7] - 1*mm, y - 1.5*mm, 28*mm, 5.5*mm, 2*mm, fill=1, stroke=0)
         c.setFillColor(black if status != "Bench" else TEXT_WHITE)
-        c.setFont("Helvetica-Bold", 6)
+        c.setFont(FONT_BOLD, 6)
         c.drawCentredString(hx[7] + 13*mm, y, status)
 
         y -= 11*mm
@@ -649,12 +679,12 @@ def draw_player_card(c, card, y_start):
     # --- TOP SUMMARY: Name, position, avg rating ---
     # Name (left side)
     name_y = y_start - 14*mm
-    c.setFont("Helvetica-Bold", 16)
+    c.setFont(FONT_BOLD, 16)
     c.setFillColor(TEXT_WHITE)
     c.drawString(card_x + 8*mm, name_y, card["name"])
 
     # Position & Age below name
-    c.setFont("Helvetica", 9)
+    c.setFont(FONT, 9)
     c.setFillColor(TEXT_GRAY)
     c.drawString(card_x + 8*mm, name_y - 7*mm, f"{card['position']} | Age: {card['age']}")
 
@@ -666,9 +696,9 @@ def draw_player_card(c, card, y_start):
     c.setFillColor(rc)
     c.circle(rating_cx, rating_cy, r_radius, fill=1, stroke=0)
     c.setFillColor(TEXT_WHITE)
-    c.setFont("Helvetica-Bold", 14)
+    c.setFont(FONT_BOLD, 14)
     c.drawCentredString(rating_cx, rating_cy + 1*mm, str(card["avg_rating"]))
-    c.setFont("Helvetica", 6)
+    c.setFont(FONT, 6)
     c.drawCentredString(rating_cx, rating_cy - 5*mm, "AVG RATING")
 
     # --- TABLE HEADER ---
@@ -696,7 +726,7 @@ def draw_player_card(c, card, y_start):
     # Header row
     c.setFillColor(HexColor("#21262D"))
     c.roundRect(card_x + 4*mm, table_y - 3*mm, card_w - 8*mm, 9*mm, 1*mm, fill=1, stroke=0)
-    c.setFont("Helvetica-Bold", 7)
+    c.setFont(FONT_BOLD, 7)
     c.setFillColor(ACCENT)
     for i, col in enumerate(cols):
         c.drawString(col_xs[i], table_y, col)
@@ -708,7 +738,7 @@ def draw_player_card(c, card, y_start):
         c.setFillColor(HexColor("#0D1117"))
         c.roundRect(card_x + 4*mm, row_y - 4*mm, card_w - 8*mm, 12*mm, 1*mm, fill=1, stroke=0)
 
-        c.setFont("Helvetica", 8)
+        c.setFont(FONT, 8)
         c.setFillColor(TEXT_WHITE)
 
         if card.get("is_gk"):
@@ -743,14 +773,14 @@ def draw_player_card(c, card, y_start):
                     c.setFillColor(rc)
                     c.roundRect(badge_x, badge_y, badge_w, badge_h, 1.5*mm, fill=1, stroke=0)
                     c.setFillColor(TEXT_WHITE)
-                    c.setFont("Helvetica-Bold", 7)
+                    c.setFont(FONT_BOLD, 7)
                     c.drawCentredString(badge_x + badge_w/2, row_y - 0.5*mm, str(match["rating"]))
 
         row_y -= 14*mm
 
     # Trend line
     trend_y = row_y + 2*mm
-    c.setFont("Helvetica-Bold", 8)
+    c.setFont(FONT_BOLD, 8)
     c.setFillColor(GREEN)
     trend_val = card.get("trend", "+0.0")
     c.drawString(card_x + 8*mm, trend_y, f"TREND: {trend_val} rating change across the period")
@@ -782,18 +812,18 @@ def draw_takeaways(c):
         c.setFillColor(ACCENT)
         c.circle(22*mm, y + 1*mm, 3*mm, fill=1, stroke=0)
         c.setFillColor(TEXT_WHITE)
-        c.setFont("Helvetica-Bold", 8)
+        c.setFont(FONT_BOLD, 8)
         c.drawCentredString(22*mm, y - 0.5*mm, str(i + 1))
 
         # Text with word wrap
-        c.setFont("Helvetica", 10)
+        c.setFont(FONT, 10)
         c.setFillColor(TEXT_WHITE)
         words = point.split()
         current_line = ""
         line_y = y
         for word in words:
             test = current_line + " " + word if current_line else word
-            if c.stringWidth(test, "Helvetica", 10) < W - 55*mm:
+            if c.stringWidth(test, FONT, 10) < W - 55*mm:
                 current_line = test
             else:
                 c.drawString(30*mm, line_y, current_line)
@@ -841,4 +871,4 @@ def generate_report(output_path):
 
 
 if __name__ == "__main__":
-    generate_report("/mnt/documents/Georgia_Match_Report_v9.pdf")
+    generate_report("/mnt/documents/Georgia_Match_Report_v10.pdf")
