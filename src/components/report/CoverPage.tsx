@@ -1,7 +1,10 @@
-import { MATCHES } from "@/data/match-data";
+import { useReportData } from "@/context/ReportDataContext";
 import { getResultColor } from "@/data/match-data";
 
 export function CoverPage() {
+  const { reportData } = useReportData();
+  const { matches, teamName } = reportData;
+
   return (
     <div className="bg-report-card rounded-xl overflow-hidden">
       {/* Hero section */}
@@ -12,13 +15,13 @@ export function CoverPage() {
           </div>
         </div>
         <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">
-          Georgia National Team
+          {teamName} National Team
         </h1>
         <h2 className="text-lg text-red-100 font-medium mb-1">
           Match Analysis Report
         </h2>
         <p className="text-red-200/80 text-sm">
-          UEFA Nations League C & Friendlies · 2025-2026
+          {matches.length} Match{matches.length !== 1 ? "es" : ""} Analysed
         </p>
       </div>
 
@@ -27,7 +30,7 @@ export function CoverPage() {
         <h3 className="text-white/50 text-xs font-bold uppercase tracking-wider mb-4">
           Matches Covered
         </h3>
-        {MATCHES.map((m) => (
+        {matches.map((m) => (
           <div
             key={m.opponent}
             className="flex items-center justify-between bg-report-bg/60 rounded-lg px-4 py-3"

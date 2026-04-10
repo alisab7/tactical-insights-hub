@@ -1,6 +1,8 @@
-import { KEY_TAKEAWAYS } from "@/data/match-data";
+import { useReportData } from "@/context/ReportDataContext";
 
 export function KeyTakeaways() {
+  const { reportData } = useReportData();
+
   return (
     <div className="bg-report-card rounded-xl overflow-hidden">
       <div className="bg-report-header px-6 py-4">
@@ -11,7 +13,7 @@ export function KeyTakeaways() {
       </div>
 
       <div className="p-6 space-y-4">
-        {KEY_TAKEAWAYS.map((point, i) => (
+        {reportData.keyTakeaways.map((point, i) => (
           <div key={i} className="flex gap-3">
             <div className="mt-0.5 text-report-gold font-bold text-sm shrink-0 w-5 text-right">
               {i + 1}.

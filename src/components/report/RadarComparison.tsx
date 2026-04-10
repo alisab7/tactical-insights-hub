@@ -7,12 +7,15 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { RADAR_CATEGORIES, RADAR_DATASETS } from "@/data/match-data";
+import { useReportData } from "@/context/ReportDataContext";
 
 export function RadarComparison() {
-  const data = RADAR_CATEGORIES.map((cat, i) => {
+  const { reportData } = useReportData();
+  const { radarCategories, radarDatasets } = reportData;
+
+  const data = radarCategories.map((cat, i) => {
     const point: Record<string, string | number> = { category: cat };
-    RADAR_DATASETS.forEach((ds) => {
+    radarDatasets.forEach((ds) => {
       point[ds.label] = ds.values[i];
     });
     return point;
@@ -41,7 +44,7 @@ export function RadarComparison() {
               tick={{ fill: "#8B949E", fontSize: 10 }}
               axisLine={false}
             />
-            {RADAR_DATASETS.map((ds) => (
+            {radarDatasets.map((ds) => (
               <Radar
                 key={ds.label}
                 name={ds.label}
