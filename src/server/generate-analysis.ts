@@ -21,8 +21,8 @@ interface AnalysisOutput {
 }
 
 export const generateAnalysis = createServerFn({ method: "POST" })
-  .validator((input: AnalysisInput) => input)
-  .handler(async ({ data }): Promise<AnalysisOutput> => {
+  .inputValidator((input: AnalysisInput) => input)
+  .handler(async ({ data }: { data: AnalysisInput }): Promise<AnalysisOutput> => {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) {
       console.warn("No LOVABLE_API_KEY available, falling back to template analysis");
