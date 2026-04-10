@@ -1,39 +1,46 @@
 
 
-# V10 Fixes — Pitch Restore, Stats Color-Coding, Font Upgrade
+# V11 — Pitch Markings, 4-4-2 Fix, Radar Per-Match Lines, Font Lock
 
-## What is wrong
-1. **Pitch formations** changed from v7 — player positioning regressed
-2. **Stats table (Page 7)** lacks the color-coded GEO vs OPP comparison (green = better, red = worse)
-3. **Fonts** need to switch from Helvetica to **Inter** (or fallback to Roboto) for professional analytics look
+## Problems in V10
+
+1. **Pitch field markings missing**: V7 had penalty boxes, goal areas, corner arcs, penalty/center spots. V10 only draws outline + center line + center circle — looks bare.
+2. **4-4-2 formation (vs Israel) misaligned**: Kvaratskhelia (x=0.72, y=0.15) and Mikautadze (x=0.72, y=0.85) are in MID group but at forward depth. Need proper 4-4-2 with two distinct banks.
+3. **Radar chart lacks per-match lines**: V7 showed 3 separate match lines (Bulgaria, Israel, Lithuania) on the radar. V10 only has a single "Georgia" aggregate vs "Opponents Avg" — loses the match-by-match comparison.
 
 ## What will NOT change
-- Squad usage page (good)
-- Player detail cards (good)
-- Cover page, radar chart, takeaways — all locked
+- Cover page, tactical summary, stats table (color-coded), squad usage, player detail cards, takeaways — all locked
 
-## Surgical fixes to `src/scripts/generate_report.py`
+## Surgical Fixes to `src/scripts/generate_report.py`
 
-### Fix 1: Pitch formations — restore v7 alignment
-- The uploaded reference image shows correct positioning: GK left, CBs and FBs at same depth (x=0.25), FBs wider than CBs, midfielders staggered, forwards rightmost
-- Current v9 data already has these coordinates but the rendering may differ from v7 — will verify and lock the exact v7 pitch drawing logic (field dimensions, player circle sizes, label positions)
-- Ensure the 3-5-2 formation has 3 CBs at same depth with proper vertical spread, wingbacks further forward
+### Fix 1: Restore pitch field markings (lines 394-403)
+Add to `draw_pitch_page`:
+- Left and right **penalty boxes** (proportional: 16.5% of pitch width, 60% of pitch height centered)
+- Left and right **goal areas** (6-yard boxes inside penalty areas)
+- **Corner arcs** at all 4 corners
+- **Penalty spots** and **center spot**
+- All drawn with `PITCH_LINE` color, 1pt stroke, no fill
 
-### Fix 2: Stats table — add color coding
-- Compare GEO vs OPP values per row per match
-- Color GEO value **green** when GEO is better (higher possession, shots, pass accuracy, etc.)
-- Color GEO value **red** when OPP is better
-- For "Fouls" and "Yellow Cards," invert logic (lower is better)
-- Keep alternating row backgrounds, just change the text colors
+### Fix 2: Fix 4-4-2 coordinates (vs Israel, lines 86-106)
+Correct formation:
+- **DEF** (x=0.25): Kakabadze y=0.85, Kashia y=0.62, Lochoshvili y=0.38, Dvali y=0.15 — keep as-is
+- **MID** (x=0.48): Kvaratskhelia y=0.15, Kochorashvili y=0.38, Kvekveskiri y=0.62, Mikautadze y=0.85 — move all 4 to x=0.48
+- **FWD** (x=0.72): Kvilitaia y=0.35, Davitashvili y=0.65 — move both to x=0.72
 
-### Fix 3: Font upgrade to Inter
-- Download Inter font (Google Fonts, TTF files)
-- Register Inter-Regular, Inter-Bold, Inter-Medium with ReportLab's `pdfmetrics`
-- Replace all `"Helvetica"` / `"Helvetica-Bold"` references with `"Inter"` / `"Inter-Bold"`
-- This gives tabular lining numbers for perfect column alignment in tables
+### Fix 3: Radar chart — add per-match lines (lines 214-217, 487-531)
+Replace single aggregate with 3 match-specific data sets:
+- `RADAR_BULGARIA = [70, 62, 82, 60, 55, 50]`
+- `RADAR_ISRAEL = [73, 68, 75, 67, 62, 58]`
+- `RADAR_LITHUANIA = [78, 75, 88, 72, 65, 60]`
+- `RADAR_OPP_AVG` stays as baseline reference
+
+Plot 4 lines: Bulgaria (red), Israel (blue), Lithuania (green), Opponents Avg (gray dashed). Add value annotations on data points. Adjust legend for 4 entries.
+
+### Fix 4: Verify other formations
+Cross-check Bulgaria (4-3-3) and Lithuania (3-5-2) coordinates are unchanged from current values — no modifications unless misaligned.
 
 ## Output
-- Save updated script to `src/scripts/generate_report.py`
-- Generate `Georgia_Match_Report_v10.pdf`
-- Visual QA on pages 3-5 (pitch), page 7 (color coding), and spot-check font rendering
+- Update `src/scripts/generate_report.py`
+- Generate `Georgia_Match_Report_v11.pdf`
+- Visual QA pages 3-5 (pitch markings + positions) and page 6 (radar with 3 match lines)
 
