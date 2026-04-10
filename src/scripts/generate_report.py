@@ -372,8 +372,8 @@ def draw_pitch_page(c, match):
     c.drawCentredString(W/2, H - 38*mm, result_text)
 
     # Pitch dimensions
-    px, py = 15*mm, 55*mm
-    pw, ph = W - 30*mm, H - 110*mm
+    px, py = 15*mm, 70*mm
+    pw, ph = W - 30*mm, H - 120*mm
 
     # Draw pitch
     c.setFillColor(PITCH_GREEN)
