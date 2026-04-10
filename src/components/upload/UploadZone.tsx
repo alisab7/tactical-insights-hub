@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 
 interface UploadZoneProps {
-  onFile: (file: File) => void;
+  onFiles: (files: File[]) => void;
   loading: boolean;
   error: string | null;
-  fileName?: string;
+  fileNames?: string[];
 }
 
-export function UploadZone({ onFile, loading, error, fileName }: UploadZoneProps) {
+export function UploadZone({ onFiles, loading, error, fileNames }: UploadZoneProps) {
   const [dragActive, setDragActive] = useState(false);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -21,18 +21,18 @@ export function UploadZone({ onFile, loading, error, fileName }: UploadZoneProps
       e.preventDefault();
       e.stopPropagation();
       setDragActive(false);
-      const file = e.dataTransfer.files[0];
-      if (file) onFile(file);
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length > 0) onFiles(files);
     },
-    [onFile]
+    [onFiles]
   );
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) onFile(file);
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) onFiles(files);
     },
-    [onFile]
+    [onFiles]
   );
 
   return (
@@ -50,7 +50,8 @@ export function UploadZone({ onFile, loading, error, fileName }: UploadZoneProps
       >
         <input
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept=".xlsx,.xls,.csv,.pdf"
+          multiple
           onChange={handleChange}
           className="hidden"
         />
@@ -58,16 +59,18 @@ export function UploadZone({ onFile, loading, error, fileName }: UploadZoneProps
         {loading ? (
           <div className="space-y-3">
             <div className="w-10 h-10 border-2 border-report-gold border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-white/60 text-sm">Parsing {fileName}...</p>
+            <p className="text-white/60 text-sm">
+              Parsing {fileNames?.length || 0} file(s)...
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
             <div className="text-4xl">📂</div>
             <p className="text-white font-medium">
-              Drop your Excel or CSV file here
+              Drop your Excel + PDF team sheets here
             </p>
             <p className="text-white/40 text-sm">
-              or click to browse · .xlsx, .xls, .csv supported
+              or click to browse · 1 Excel (.xlsx) + PDF team sheets supported
             </p>
           </div>
         )}
