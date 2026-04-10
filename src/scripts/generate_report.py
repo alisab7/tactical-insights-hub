@@ -91,17 +91,17 @@ MATCHES = [
                 {"name": "Dvali", "num": 14, "x": 0.25, "y": 0.15, "pos": "LB", "ever_present": False},
             ],
             "MID": [
-                {"name": "Kvaratskhelia", "num": 77, "x": 0.72, "y": 0.15, "ever_present": True},
-                {"name": "Kochorashvili", "num": 6, "x": 0.48, "y": 0.35, "ever_present": True,
+                {"name": "Kvaratskhelia", "num": 77, "x": 0.48, "y": 0.15, "ever_present": True},
+                {"name": "Kochorashvili", "num": 6, "x": 0.48, "y": 0.38, "ever_present": True,
                  "sub_out": None},
-                {"name": "Kvekveskiri", "num": 8, "x": 0.48, "y": 0.65, "ever_present": True,
+                {"name": "Kvekveskiri", "num": 8, "x": 0.48, "y": 0.62, "ever_present": True,
                  "sub_out": None},
-                {"name": "Mikautadze", "num": 22, "x": 0.72, "y": 0.85, "ever_present": True},
+                {"name": "Mikautadze", "num": 22, "x": 0.48, "y": 0.85, "ever_present": True},
             ],
             "FWD": [
-                {"name": "Kvilitaia", "num": 9, "x": 0.62, "y": 0.30, "ever_present": False,
+                {"name": "Kvilitaia", "num": 9, "x": 0.72, "y": 0.35, "ever_present": False,
                  "sub_out": 62, "sub_by": "Zazivadze"},
-                {"name": "Davitashvili", "num": 7, "x": 0.62, "y": 0.70, "ever_present": False,
+                {"name": "Davitashvili", "num": 7, "x": 0.72, "y": 0.65, "ever_present": False,
                  "sub_out": None},
             ],
         }
@@ -213,7 +213,9 @@ PLAYER_CARDS = [
 
 # ===== RADAR CHART DATA (Page 6) =====
 RADAR_CATEGORIES = ["Attacking", "Defending", "Passing", "Pressing", "Set Pieces", "Aerial"]
-RADAR_GEO = [72, 68, 78, 65, 60, 55]
+RADAR_BULGARIA = [70, 62, 82, 60, 55, 50]
+RADAR_ISRAEL = [73, 68, 75, 67, 62, 58]
+RADAR_LITHUANIA = [78, 75, 88, 72, 65, 60]
 RADAR_OPP_AVG = [65, 70, 72, 68, 58, 62]
 
 # ===== AI TEXT =====
@@ -401,6 +403,44 @@ def draw_pitch_page(c, match):
     c.line(px + pw/2, py, px + pw/2, py + ph)
     # Center circle
     c.circle(px + pw/2, py + ph/2, 15*mm, fill=0, stroke=1)
+    # Center spot
+    c.setFillColor(PITCH_LINE)
+    c.circle(px + pw/2, py + ph/2, 1.2*mm, fill=1, stroke=0)
+    c.setStrokeColor(PITCH_LINE)
+    c.setLineWidth(1)
+    # Penalty boxes (16.5% of pitch width, 60% of pitch height centered)
+    pen_w = pw * 0.165
+    pen_h = ph * 0.60
+    pen_y = py + (ph - pen_h) / 2
+    # Left penalty box
+    c.rect(px, pen_y, pen_w, pen_h, fill=0, stroke=1)
+    # Right penalty box
+    c.rect(px + pw - pen_w, pen_y, pen_w, pen_h, fill=0, stroke=1)
+    # Goal areas (6-yard boxes: ~5.5% of width, ~32% height centered)
+    goal_w = pw * 0.055
+    goal_h = ph * 0.32
+    goal_y = py + (ph - goal_h) / 2
+    # Left goal area
+    c.rect(px, goal_y, goal_w, goal_h, fill=0, stroke=1)
+    # Right goal area
+    c.rect(px + pw - goal_w, goal_y, goal_w, goal_h, fill=0, stroke=1)
+    # Penalty spots
+    pen_spot_dist = pw * 0.105
+    c.setFillColor(PITCH_LINE)
+    c.circle(px + pen_spot_dist, py + ph/2, 1*mm, fill=1, stroke=0)
+    c.circle(px + pw - pen_spot_dist, py + ph/2, 1*mm, fill=1, stroke=0)
+    c.setStrokeColor(PITCH_LINE)
+    # Corner arcs
+    import math as _math
+    corner_r = 3*mm
+    # Bottom-left
+    c.arc(px - corner_r, py - corner_r, px + corner_r, py + corner_r, 0, 90)
+    # Top-left
+    c.arc(px - corner_r, py + ph - corner_r, px + corner_r, py + ph + corner_r, 270, 90)
+    # Bottom-right
+    c.arc(px + pw - corner_r, py - corner_r, px + pw + corner_r, py + corner_r, 90, 90)
+    # Top-right
+    c.arc(px + pw - corner_r, py + ph - corner_r, px + pw + corner_r, py + ph + corner_r, 180, 90)
 
     # Draw players
     all_players = []
@@ -485,12 +525,12 @@ def draw_pitch_page(c, match):
 
 
 def draw_radar_chart(c):
-    """Page 6: Radar chart comparison"""
+    """Page 6: Radar chart comparison — per-match lines"""
     c.setFillColor(BG)
     c.rect(0, 0, W, H, fill=1, stroke=0)
-    draw_header(c, "Performance Radar", "Georgia vs Average Opponent")
+    draw_header(c, "Performance Radar", "Per-Match Comparison vs Opponents Average")
 
-    fig, ax = plt.subplots(figsize=(6, 6), subplot_kw=dict(polar=True))
+    fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True))
     fig.patch.set_facecolor('#0D1117')
     ax.set_facecolor('#0D1117')
 
@@ -499,23 +539,34 @@ def draw_radar_chart(c):
     angles = [n / float(N) * 2 * math.pi for n in range(N)]
     angles += angles[:1]
 
-    geo_vals = RADAR_GEO + [RADAR_GEO[0]]
-    opp_vals = RADAR_OPP_AVG + [RADAR_OPP_AVG[0]]
+    # Per-match data
+    match_data = [
+        ("vs Bulgaria", RADAR_BULGARIA, '#E53935', 'o', '-'),
+        ("vs Israel", RADAR_ISRAEL, '#2196F3', 's', '-'),
+        ("vs Lithuania", RADAR_LITHUANIA, '#4CAF50', '^', '-'),
+        ("Opponents Avg", RADAR_OPP_AVG, '#8B949E', 'D', '--'),
+    ]
 
-    ax.plot(angles, geo_vals, 'o-', linewidth=2, color='#E53935', label='Georgia')
-    ax.fill(angles, geo_vals, alpha=0.25, color='#E53935')
-    ax.plot(angles, opp_vals, 'o-', linewidth=2, color='#2196F3', label='Opponents Avg')
-    ax.fill(angles, opp_vals, alpha=0.15, color='#2196F3')
+    for label, data, color, marker, ls in match_data:
+        vals = data + [data[0]]
+        ax.plot(angles, vals, marker=marker, linestyle=ls, linewidth=2, color=color, label=label, markersize=5)
+        if label != "Opponents Avg":
+            ax.fill(angles, vals, alpha=0.08, color=color)
+            # Value annotations
+            for angle, val in zip(angles[:-1], data):
+                ax.annotate(str(val), xy=(angle, val), fontsize=7, color=color,
+                           ha='center', va='bottom', fontweight='bold',
+                           xytext=(0, 6), textcoords='offset points')
 
     ax.set_xticks(angles[:-1])
-    ax.set_xticklabels(categories, color='white', fontsize=9)
+    ax.set_xticklabels(categories, color='white', fontsize=10, fontweight='bold')
     ax.set_ylim(0, 100)
     ax.set_yticks([20, 40, 60, 80])
     ax.set_yticklabels(['20', '40', '60', '80'], color='#8B949E', fontsize=7)
     ax.spines['polar'].set_color('#30363D')
-    ax.grid(color='#30363D')
+    ax.grid(color='#30363D', alpha=0.5)
     ax.tick_params(colors='#8B949E')
-    ax.legend(loc='upper right', bbox_to_anchor=(1.3, 1.1), fontsize=9,
+    ax.legend(loc='upper right', bbox_to_anchor=(1.35, 1.12), fontsize=9,
              facecolor='#161B22', edgecolor='#30363D', labelcolor='white')
 
     buf = BytesIO()
@@ -526,7 +577,7 @@ def draw_radar_chart(c):
 
     from reportlab.lib.utils import ImageReader
     img = ImageReader(buf)
-    c.drawImage(img, 30*mm, H - 220*mm, width=150*mm, height=150*mm,
+    c.drawImage(img, 25*mm, H - 225*mm, width=160*mm, height=160*mm,
                preserveAspectRatio=True, mask='auto')
     c.showPage()
 
