@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Georgia National Team - Match Analysis Report Generator (v11 canonical)"""
 
-import os, math
+import os, math, json
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib.colors import HexColor, white, black, Color
