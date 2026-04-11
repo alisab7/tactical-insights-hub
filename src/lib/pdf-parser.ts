@@ -1,5 +1,6 @@
 import * as pdfjsLib from "pdfjs-dist";
 import type { Player, Match } from "@/data/match-data";
+import formationLayouts from "@/data/formation-layouts.json";
 
 // Configure worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.9.155/pdf.worker.min.mjs`;
