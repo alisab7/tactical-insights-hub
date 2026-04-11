@@ -61,6 +61,24 @@ export function ReportDataProvider({ children }: { children: ReactNode }) {
     const radarDatasets = buildRadarDatasets(parsed, radarCategories);
     const playerCards = buildPlayerCards(parsed);
 
+    // Compute "ever present" (constant starter) dynamically
+    const matchCount = parsed.matches.length;
+    const starterCounts = new Map<string, number>();
+    for (const m of parsed.matches) {
+      const allStarters = [...m.players.GK, ...m.players.DEF, ...m.players.MID, ...m.players.FWD];
+      for (const p of allStarters) {
+        starterCounts.set(p.name, (starterCounts.get(p.name) || 0) + 1);
+      }
+    }
+    // Mark everPresent on each match's players
+    for (const m of parsed.matches) {
+      for (const group of [m.players.GK, m.players.DEF, m.players.MID, m.players.FWD]) {
+        for (const p of group) {
+          p.everPresent = (starterCounts.get(p.name) || 0) >= matchCount;
+        }
+      }
+    }
+
     // Set initial data with placeholder analysis
     const initialData: ReportData = {
       teamName,

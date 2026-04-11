@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Georgia National Team - Match Analysis Report Generator (v11 canonical)"""
 
-import os, math
+import os, math, json
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib.colors import HexColor, white, black, Color
@@ -45,6 +45,44 @@ PITCH_LINE = HexColor("#2E7D32")
 LOGO_PATH = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'images', 'bfa_logo.png')
 if not os.path.exists(LOGO_PATH):
     LOGO_PATH = '/dev-server/public/images/bfa_logo.png'
+
+# ===== FORMATION LAYOUT MAP (shared with React frontend) =====
+FORMATION_LAYOUTS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'formation-layouts.json')
+if not os.path.exists(FORMATION_LAYOUTS_PATH):
+    FORMATION_LAYOUTS_PATH = '/dev-server/src/data/formation-layouts.json'
+
+with open(FORMATION_LAYOUTS_PATH, 'r') as _f:
+    FORMATION_LAYOUTS = json.load(_f)
+
+
+def get_player_coords(formation, group, index, total):
+    """Get player coordinates from the shared formation layout map."""
+    layout = FORMATION_LAYOUTS.get(formation)
+    if layout and group in layout:
+        coords = layout[group]
+        if index < len(coords):
+            return coords[index][0], coords[index][1]
+        # More players than template — distribute evenly
+        band_x = coords[0][0] if coords else 0.5
+        spacing = 0.7 / (total - 1) if total > 1 else 0
+        return band_x, (0.15 + index * spacing) if total > 1 else 0.5
+    # Fallback
+    band_x_map = {"GK": 0.08, "DEF": 0.25, "MID": 0.48, "FWD": 0.72}
+    band_x = band_x_map.get(group, 0.5)
+    spacing = 0.7 / (total - 1) if total > 1 else 0
+    return band_x, (0.15 + index * spacing) if total > 1 else 0.5
+
+
+def apply_formation_coords(match_data):
+    """Apply formation layout coordinates to all players in a match."""
+    formation = match_data.get("formation", "4-4-2")
+    for group_key in ["GK", "DEF", "MID", "FWD"]:
+        players = match_data["players"].get(group_key, [])
+        total = len(players)
+        for i, p in enumerate(players):
+            x, y = get_player_coords(formation, group_key, i, total)
+            p["x"] = x
+            p["y"] = y
 
 # ===== MATCH DATA =====
 MATCHES = [
