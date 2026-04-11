@@ -223,9 +223,40 @@ function extractPlayerSections(items: string[]) {
 }
 
 /**
+ * Get player coordinates from the shared formation layout map.
+ * Falls back to even distribution if formation or group not found.
+ */
+function getFormationCoords(
+  formation: string,
+  group: "GK" | "DEF" | "MID" | "FWD",
+  playerIndex: number,
+  totalInGroup: number
+): { x: number; y: number } {
+  const layouts = formationLayouts as Record<string, Record<string, number[][]>>;
+  const layout = layouts[formation];
+
+  if (layout && layout[group]) {
+    const coords = layout[group];
+    if (playerIndex < coords.length) {
+      return { x: coords[playerIndex][0], y: coords[playerIndex][1] };
+    }
+    // More players than template slots — distribute evenly at the group's x band
+    const bandX = coords[0]?.[0] ?? 0.5;
+    const spacing = totalInGroup > 1 ? 0.7 / (totalInGroup - 1) : 0;
+    return { x: bandX, y: totalInGroup > 1 ? 0.15 + playerIndex * spacing : 0.5 };
+  }
+
+  // Fallback: generic band distribution
+  const bandXMap: Record<string, number> = { GK: 0.08, DEF: 0.25, MID: 0.48, FWD: 0.72 };
+  const bandX = bandXMap[group] ?? 0.5;
+  const spacing = totalInGroup > 1 ? 0.7 / (totalInGroup - 1) : 0;
+  return { x: bandX, y: totalInGroup > 1 ? 0.15 + playerIndex * spacing : 0.5 };
+}
+
+/**
  * Convert parsed PDF team sheet players into Match player groups.
- * Now also includes substitution information by linking bench subs to starters.
- * Returns both players and the formation from the PDF.
+ * Uses the shared formation layout map for accurate positioning.
+ * Links bench substitutes to starters via subOut/subIn minutes.
  */
 export function teamSheetToPlayers(
   sheet: ParsedTeamSheet,
@@ -246,69 +277,51 @@ export function teamSheetToPlayers(
     }
   }
 
-  starters.forEach((p) => {
-    const posMap: Record<string, keyof typeof groups> = {
-      GKP: "GK",
-      DEF: "DEF",
-      MID: "MID",
-      ATT: "FWD",
-    };
-    const group = posMap[p.position] || "MID";
+  // Group starters by position first to get counts
+  const posMap: Record<string, keyof typeof groups> = {
+    GKP: "GK", DEF: "DEF", MID: "MID", ATT: "FWD",
+  };
+  const startersByGroup: Record<string, ParsedPlayer[]> = { GK: [], DEF: [], MID: [], FWD: [] };
+  for (const p of starters) {
+    const g = posMap[p.position] || "MID";
+    startersByGroup[g].push(p);
+  }
 
-    const groupPlayers = starters.filter((sp) => sp.position === p.position);
-    const posIdx = groupPlayers.indexOf(p);
-    const total = groupPlayers.length;
+  // Now assign coordinates from formation map
+  for (const [groupKey, groupPlayers] of Object.entries(startersByGroup)) {
+    const g = groupKey as keyof typeof groups;
+    groupPlayers.forEach((p, idx) => {
+      const { x, y } = getFormationCoords(formation, g, idx, groupPlayers.length);
 
-    let x = 0.5;
-    let y = 0.5;
-    switch (group) {
-      case "GK":
-        x = 0.08;
-        y = 0.5;
-        break;
-      case "DEF":
-        x = 0.25;
-        y = total > 1 ? 0.15 + (posIdx / (total - 1)) * 0.7 : 0.5;
-        break;
-      case "MID":
-        x = 0.48;
-        y = total > 1 ? 0.15 + (posIdx / (total - 1)) * 0.7 : 0.5;
-        break;
-      case "FWD":
-        x = 0.72;
-        y = total > 1 ? 0.25 + (posIdx / (total - 1)) * 0.5 : 0.5;
-        break;
-    }
-
-    // Find sub replacement: look for bench player whose subIn matches this starter's subOut
-    let subByName: string | undefined;
-    if (p.subOut) {
-      const replacement = benchSubMap.get(p.subOut);
-      if (replacement) {
-        subByName = replacement.name;
-      } else {
-        // Try to find any bench player with a subIn close to this subOut
-        for (const [min, bp] of benchSubMap) {
-          if (Math.abs(min - p.subOut) <= 1) {
-            subByName = bp.name;
-            break;
+      // Find sub replacement
+      let subByName: string | undefined;
+      if (p.subOut) {
+        const replacement = benchSubMap.get(p.subOut);
+        if (replacement) {
+          subByName = replacement.name;
+        } else {
+          for (const [min, bp] of benchSubMap) {
+            if (Math.abs(min - p.subOut) <= 1) {
+              subByName = bp.name;
+              break;
+            }
           }
         }
       }
-    }
 
-    const player: Player = {
-      name: p.name,
-      num: p.number,
-      x,
-      y,
-      pos: p.position === "GKP" ? "GK" : p.position,
-      subOut: p.subOut || undefined,
-      subBy: subByName,
-    };
+      const player: Player = {
+        name: p.name,
+        num: p.number,
+        x,
+        y,
+        pos: p.position === "GKP" ? "GK" : p.position,
+        subOut: p.subOut || undefined,
+        subBy: subByName,
+      };
 
-    groups[group].push(player);
-  });
+      groups[g].push(player);
+    });
+  }
 
   return { players: groups, formation };
 }
