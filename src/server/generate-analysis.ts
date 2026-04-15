@@ -23,46 +23,43 @@ interface AnalysisOutput {
 export const generateAnalysis = createServerFn({ method: "POST" })
   .inputValidator((input: AnalysisInput) => input)
   .handler(async ({ data }: { data: AnalysisInput }): Promise<AnalysisOutput> => {
-    const apiKey = process.env.LOVABLE_API_KEY;
+    const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
-      console.warn("No LOVABLE_API_KEY available, falling back to template analysis");
+      console.warn("No ANTHROPIC_API_KEY available, falling back to template analysis");
       return fallbackAnalysis(data);
     }
 
     const prompt = buildPrompt(data);
 
     try {
-      const response = await fetch("https://ai-gateway.lovable.dev/v1/chat/completions", {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 2000,
+          system: "You are an elite football tactical analyst writing a professional match report for coaching staff. Write in a direct, analytical tone. Focus on tactical patterns, strengths, weaknesses, and actionable insights. Be specific with numbers from the data provided. Always respond with valid JSON only — no markdown, no preamble.",
           messages: [
-            {
-              role: "system",
-              content: `You are an elite football tactical analyst writing a professional match report for coaching staff. Write in a direct, analytical tone. Focus on tactical patterns, strengths, weaknesses, and actionable insights. Be specific with numbers from the data provided.`,
-            },
             { role: "user", content: prompt },
           ],
-          temperature: 0.7,
-          max_tokens: 2000,
-          response_format: { type: "json_object" },
         }),
       });
 
       if (!response.ok) {
-        console.error("AI API error:", response.status);
+        console.error("Anthropic API error:", response.status);
         return fallbackAnalysis(data);
       }
 
       const result = await response.json();
-      const content = result.choices?.[0]?.message?.content;
-      if (!content) return fallbackAnalysis(data);
+      const rawText = result.content?.[0]?.text;
+      if (!rawText) return fallbackAnalysis(data);
 
-      const parsed = JSON.parse(content);
+      const clean = rawText.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(clean);
       return {
         tacticalSummary: Array.isArray(parsed.tacticalSummary) ? parsed.tacticalSummary : fallbackAnalysis(data).tacticalSummary,
         keyTakeaways: Array.isArray(parsed.keyTakeaways) ? parsed.keyTakeaways : fallbackAnalysis(data).keyTakeaways,
