@@ -48,6 +48,7 @@ export async function parsePdfTeamSheet(file: File): Promise<ParsedTeamSheet> {
 
   const matchHeader = extractMatchHeader(items);
   const formations = extractFormations(items);
+  console.log("[PDF] Detected formations:", formations);
   const competition = extractCompetition(text);
   const date = extractDate(file.name, text);
 
@@ -96,9 +97,17 @@ function extractMatchHeader(items: string[]): { home: string; away: string; scor
 
 function extractFormations(items: string[]): string[] {
   const formations: string[] = [];
+  const seen = new Set<string>();
   for (const item of items) {
-    if (/^\d-\d+-?\d?(-\d+)?$/.test(item)) {
-      formations.push(normaliseFormation(item));
+    const match = item.match(/\b(\d[\s\-:]+\d+[\s\-:]+\d+(?:[\s\-:]+\d+)?)\b/);
+    if (match) {
+      const normalised = normaliseFormation(match[1]);
+      const parts = normalised.split("-").map(Number);
+      const sum = parts.reduce((a, b) => a + b, 0);
+      if (parts.length >= 3 && parts.length <= 5 && sum >= 9 && sum <= 11 && !seen.has(normalised)) {
+        formations.push(normalised);
+        seen.add(normalised);
+      }
     }
   }
   return formations;
