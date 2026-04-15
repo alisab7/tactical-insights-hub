@@ -50,7 +50,7 @@ function UploadPage() {
       const detectedTeam = teamMatch ? teamMatch[1].trim() : "Poland";
       setTeamName(detectedTeam);
 
-      const data = await parseExcelFile(excelFiles[0]);
+      const data = await parseExcelFile(excelFiles[0], detectedTeam);
       console.log("Parsed Excel matches:", data.matches.length, data.matches.map(m => m.opponent));
 
       if (pdfFiles.length > 0) {
@@ -79,7 +79,7 @@ function UploadPage() {
             const { players, formation } = teamSheetToPlayers(sheet, detectedTeam);
             data.matches[matchIndex].players = players;
             // Override formation from PDF (more accurate than Excel's Scheme column)
-            if (formation && formation !== "4-4-2") {
+            if (formation) {
               data.matches[matchIndex].formation = formation;
             }
             // Also update date from PDF if available

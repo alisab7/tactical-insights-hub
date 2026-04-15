@@ -1,4 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
+import { normaliseFormation } from "@/lib/file-parser";
 import type { Player, Match } from "@/data/match-data";
 import formationLayouts from "@/data/formation-layouts.json";
 
@@ -97,7 +98,7 @@ function extractFormations(items: string[]): string[] {
   const formations: string[] = [];
   for (const item of items) {
     if (/^\d-\d+-?\d?(-\d+)?$/.test(item)) {
-      formations.push(item);
+      formations.push(normaliseFormation(item));
     }
   }
   return formations;
